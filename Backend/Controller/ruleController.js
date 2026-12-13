@@ -46,8 +46,9 @@ export const CreateRule = async (req, res) => {
     }
 
     const images = uploadedUrls(req).slice(0, MAX_IMAGES);
+    const category = req.body.category === "psychology" ? "psychology" : "setup";
 
-    const rule = await ruleModel.create({ user: req.user, text, images });
+    const rule = await ruleModel.create({ user: req.user, text, images, category });
 
     res.status(201).json({
       success: true,
@@ -113,6 +114,10 @@ export const UpdateRule = async (req, res) => {
       }
 
       rule.text = text;
+    }
+
+    if (typeof req.body.category === "string") {
+      rule.category = req.body.category === "psychology" ? "psychology" : "setup";
     }
 
     // Images: kept ones from the client + newly uploaded files,

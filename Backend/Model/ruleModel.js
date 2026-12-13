@@ -19,6 +19,17 @@ const ruleSchema = new mongoose.Schema(
             maxlength: 600,
         },
 
+        // Which playbook the rule belongs to:
+        //   "setup"      - setup/execution checklist (default, so all
+        //                  existing rules stay where they were)
+        //   "psychology" - mindset & discipline rules (risk sizing,
+        //                  breakeven management, emotional control...)
+        category: {
+            type: String,
+            enum: ["setup", "psychology"],
+            default: "setup",
+        },
+
         // Optional screenshots of an ideal pattern / context trade
         // shown as reference next to the rule.
         images: {

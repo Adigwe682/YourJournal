@@ -309,40 +309,62 @@ function updateRulesProgress() {
 function renderRulesGate() {
   rulesGateList.innerHTML = "";
 
-  gateRules.forEach((rule, index) => {
-    const li = document.createElement("li");
-    li.className = "flex items-start gap-3";
-    const checkboxId = `ruleCheck${index}`;
+  // Group the rules so the trader reviews setups and psychology
+  // as two distinct checklists.
+  const groups = [
+    { key: "setup", title: "⚙️ Setup Checklist" },
+    { key: "psychology", title: "🧠 Psychological Rules" },
+  ];
 
-    const thumbs = (rule.images || []).length
-      ? `<span class="mt-2 flex flex-wrap gap-2">${rule.images
-          .map(
-            (url) =>
-              `<img src="${ruleEsc(url)}" data-zoom="${ruleEsc(url)}" alt="Rule example"
-                class="h-14 w-14 rounded-lg object-cover border border-white/10 cursor-zoom-in hover:border-orange-500/60 transition">`
-          )
-          .join("")}</span>`
-      : "";
+  let checkboxIndex = 0;
 
-    li.innerHTML = `
-      <input type="checkbox" id="${checkboxId}"
-        class="mt-1 h-5 w-5 shrink-0 rounded border-white/30 bg-[#0b0b0b] text-orange-500 focus:ring-orange-500/60 cursor-pointer">
-      <label for="${checkboxId}" class="min-w-0 flex-1 cursor-pointer">
-        <span class="block text-sm leading-relaxed text-gray-300 whitespace-pre-wrap">${ruleEsc(rule.text)}</span>
-        ${thumbs}
-      </label>`;
+  groups.forEach((group) => {
+    const inGroup = gateRules.filter(
+      (rule) => (rule.category || "setup") === group.key
+    );
+    if (inGroup.length === 0) return;
 
-    li.querySelectorAll("[data-zoom]").forEach((img) => {
-      img.addEventListener("click", (event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        ruleLightboxImg.src = img.dataset.zoom;
-        ruleLightbox.classList.remove("hidden");
-        ruleLightbox.classList.add("flex");
+    const heading = document.createElement("li");
+    heading.className =
+      "pt-3 first:pt-0 text-xs font-bold tracking-wider text-orange-500 uppercase";
+    heading.textContent = group.title;
+    rulesGateList.appendChild(heading);
+
+    inGroup.forEach((rule) => {
+      const li = document.createElement("li");
+      li.className = "flex items-start gap-3";
+      const checkboxId = `ruleCheck${checkboxIndex++}`;
+
+      const thumbs = (rule.images || []).length
+        ? `<span class="mt-2 flex flex-wrap gap-2">${rule.images
+            .map(
+              (url) =>
+                `<img src="${ruleEsc(url)}" data-zoom="${ruleEsc(url)}" alt="Rule example"
+                  class="h-14 w-14 rounded-lg object-cover border border-white/10 cursor-zoom-in hover:border-orange-500/60 transition">`
+            )
+            .join("")}</span>`
+        : "";
+
+      li.innerHTML = `
+        <input type="checkbox" id="${checkboxId}"
+          class="mt-1 h-5 w-5 shrink-0 rounded border-white/30 bg-[#0b0b0b] text-orange-500 focus:ring-orange-500/60 cursor-pointer">
+        <label for="${checkboxId}" class="min-w-0 flex-1 cursor-pointer">
+          <span class="block text-sm leading-relaxed text-gray-300 whitespace-pre-wrap">${ruleEsc(rule.text)}</span>
+          ${thumbs}
+        </label>`;
+
+      li.querySelectorAll("[data-zoom]").forEach((img) => {
+        img.addEventListener("click", (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          ruleLightboxImg.src = img.dataset.zoom;
+          ruleLightbox.classList.remove("hidden");
+          ruleLightbox.classList.add("flex");
+        });
       });
-    });
 
-    rulesGateList.appendChild(li);
+      rulesGateList.appendChild(li);
+    });
   });
 
   rulesGateList.addEventListener("change", updateRulesProgress);

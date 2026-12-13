@@ -35,11 +35,26 @@
         My Trading Rules
       </h2>
       <p class="mt-2 text-sm text-gray-500">
-        The rules you must abide by in every trade — psychological,
-        execution, risk, whatever your brain needs to read. They appear
-        as a checklist every time you log a trade, and attach screenshots
-        of an ideal pattern or context trade as reference.
+        Two playbooks: your <span class="text-gray-300">setup checklist</span>
+        (how you enter) and your <span class="text-gray-300">psychological
+        rules</span> (risk sizing, trade management, emotional control).
+        They appear as a checklist every time you log a trade, and you can
+        attach screenshots of an ideal pattern or context trade as reference.
       </p>
+    </div>
+
+    <!-- Playbook tabs -->
+    <div class="mb-6 flex gap-2" role="tablist" aria-label="Rule categories">
+      <button type="button" id="tabSetup" role="tab" aria-selected="true" data-tab="setup"
+        class="rule-tab px-5 py-2.5 rounded-xl text-sm font-bold transition
+               bg-orange-500 text-black">
+        ⚙️ Setups
+      </button>
+      <button type="button" id="tabPsychology" role="tab" aria-selected="false" data-tab="psychology"
+        class="rule-tab px-5 py-2.5 rounded-xl text-sm font-bold transition
+               border border-white/10 text-gray-400 hover:text-white hover:border-white/25">
+        🧠 Psychology
+      </button>
     </div>
 
     <!-- Loading / error -->
@@ -61,7 +76,7 @@
     <form id="addRuleForm" enctype="multipart/form-data"
       class="hidden bg-[#111111] border border-white/10 rounded-2xl p-6">
       <label for="ruleText" class="block text-sm text-gray-400 mb-2">
-        New Rule
+        New Rule — <span id="formCategoryLabel" class="text-orange-500 font-semibold">Setups</span>
       </label>
       <textarea id="ruleText" name="text" rows="3" maxlength="600" required
         placeholder="e.g. When trading context or pattern — on confirmation entry model or aggressive model — you must risk the full setup SL."
@@ -92,8 +107,8 @@
     <ul id="rulesList" class="hidden mt-6 space-y-4"></ul>
 
     <p id="emptyState" class="hidden rounded-xl border border-dashed border-white/10 bg-[#101010] p-8 text-center text-sm text-gray-400">
-      No rules yet. Write your first one above — it will block every
-      trade you try to save until you confirm it.
+      No rules in this playbook yet. Write your first one above — it
+      will block every trade you try to save until you confirm it.
     </p>
 
   </main>

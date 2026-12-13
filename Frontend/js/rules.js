@@ -54,6 +54,20 @@ async function api(path, options = {}) {
 
 let rules = [];
 let editingId = null; // rule currently being edited inline
+let activeTab = "setup"; // "setup" | "psychology" — which playbook is shown
+
+const TAB_META = {
+  setup: {
+    label: "Setups",
+    placeholder:
+      "e.g. When trading context or pattern — on confirmation entry model or aggressive model — you must risk the full setup SL.",
+  },
+  psychology: {
+    label: "Psychology",
+    placeholder:
+      "e.g. Never risk more than 10% of account size on one position. At 2R move stop to breakeven while targeting 3R.",
+  },
+};
 
 const loadingState = document.querySelector("#loadingState");
 const errorState = document.querySelector("#errorState");
@@ -209,14 +223,19 @@ function imageStrip(images, { removable = false, onRemove } = {}) {
 }
 
 function renderRules() {
-  const hasRules = rules.length > 0;
+  // Only show the playbook the active tab is pointing at
+  const visible = rules.filter(
+    (rule) => (rule.category || "setup") === activeTab
+  );
+
+  const hasRules = visible.length > 0;
   rulesList.classList.toggle("hidden", !hasRules);
   emptyState.classList.toggle("hidden", hasRules);
   addForm.classList.remove("hidden");
 
   rulesList.innerHTML = "";
 
-  rules.forEach((rule, index) => {
+  visible.forEach((rule, index) => {
     const li = document.createElement("li");
     li.className = "rounded-xl border border-white/10 bg-[#101010] p-5";
 
@@ -380,6 +399,39 @@ function renderRules() {
 }
 
 // ----------------------------------------
+// Playbook tabs (Setups / Psychology)
+// ----------------------------------------
+
+function applyTabChrome() {
+  document.querySelectorAll(".rule-tab").forEach((button) => {
+    const isActive = button.dataset.tab === activeTab;
+    button.setAttribute("aria-selected", String(isActive));
+    button.className =
+      "rule-tab px-5 py-2.5 rounded-xl text-sm font-bold transition " +
+      (isActive
+        ? "bg-orange-500 text-black"
+        : "border border-white/10 text-gray-400 hover:text-white hover:border-white/25");
+  });
+
+  const label = document.getElementById("formCategoryLabel");
+  if (label) label.textContent = TAB_META[activeTab].label;
+
+  if (ruleText && !editingId) {
+    ruleText.placeholder = TAB_META[activeTab].placeholder;
+  }
+}
+
+document.querySelectorAll(".rule-tab").forEach((button) => {
+  button.addEventListener("click", () => {
+    if (activeTab === button.dataset.tab) return;
+    activeTab = button.dataset.tab;
+    editingId = null;
+    applyTabChrome();
+    renderRules();
+  });
+});
+
+// ----------------------------------------
 // Load
 // ----------------------------------------
 
@@ -400,7 +452,6 @@ async function load() {
   editingId = null;
   renderRules();
 }
-
 if (retryButton) {
   retryButton.addEventListener("click", () => load().catch(() => {}));
 }
@@ -425,6 +476,7 @@ if (addForm) {
     try {
       const formData = new FormData();
       formData.append("text", text);
+      formData.append("category", activeTab);
       pendingFiles.forEach((file) => formData.append("images", file));
 
       const { ok, data } = await api("/rules", {
@@ -448,6 +500,8 @@ if (addForm) {
     }
   });
 }
+
+applyTabChrome();
 
 load().catch(() => {
   loadingState.classList.add("hidden");
