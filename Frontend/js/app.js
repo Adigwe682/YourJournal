@@ -501,26 +501,29 @@ function renderTradeCards(tradesToDisplay) {
 
   tradesToDisplay.forEach((trade) => {
     tradeCardsById[trade._id] = trade;
+    const isOpen = trade.status === "open";
     const pnl = Number(trade.pnl || 0);
     const isProfit = pnl >= 0;
     const tradeCard = document.createElement("article");
 
     const isRuleBreak = trade.psychology && trade.psychology !== "Followed Plan";
 
+    // Running trades get a neutral sky tone instead of green/red
+    const tone = isOpen
+      ? { card: "bg-sky-500/5 border-sky-500/20", header: "bg-sky-500/10 border-sky-500/20" }
+      : isProfit
+        ? { card: "bg-green-500/5 border-green-500/20", header: "bg-green-500/10 border-green-500/20" }
+        : { card: "bg-red-500/5 border-red-500/20", header: "bg-red-500/10 border-red-500/20" };
+
     tradeCard.className = `
       rounded-2xl border p-4 transition duration-200
       hover:-translate-y-0.5 hover:border-white/20
-      ${isProfit
-        ? "bg-green-500/5 border-green-500/20"
-        : "bg-red-500/5 border-red-500/20"}
+      ${tone.card}
     `;
 
     tradeCard.innerHTML = `
       <div
-        class="rounded-2xl px-4 py-3 border ${isProfit
-        ? "bg-green-500/10 border-green-500/20"
-        : "bg-red-500/10 border-red-500/20"
-      }"
+        class="rounded-2xl px-4 py-3 border ${tone.header}"
       >
         <div class="flex items-center justify-between gap-2">
           <h3 class="text-sm font-bold text-white truncate">
@@ -563,19 +566,21 @@ function renderTradeCards(tradesToDisplay) {
         </div>
 
         <div class="mt-3 text-center">
-          <p class="text-xl font-bold ${isProfit ? "text-green-400" : "text-red-400"}">
-            ${isProfit ? "+" : ""}$${pnl.toFixed(2)}
+          <p class="text-xl font-bold ${isOpen ? "text-sky-400" : isProfit ? "text-green-400" : "text-red-400"}">
+            ${isOpen ? "Running" : `${isProfit ? "+" : ""}$${pnl.toFixed(2)}`}
           </p>
 
           <div class="mt-2 flex items-center justify-center gap-2">
             <span
               class="inline-flex rounded-full px-2.5 py-1
-                text-[10px] font-semibold ${isProfit
-        ? "bg-green-500/10 text-green-400"
-        : "bg-red-500/10 text-red-400"
+                text-[10px] font-semibold ${isOpen
+        ? "bg-sky-500/10 text-sky-400"
+        : isProfit
+          ? "bg-green-500/10 text-green-400"
+          : "bg-red-500/10 text-red-400"
       }"
             >
-              ${isProfit ? "PROFIT" : "LOSS"}
+              ${isOpen ? "OPEN" : isProfit ? "PROFIT" : "LOSS"}
             </span>
 
             ${trade.rr ? `<span class="text-[11px] font-semibold text-gray-400">${escapeHTML(trade.rr)}R</span>` : ""}
@@ -645,16 +650,20 @@ async function loadTrades(month) {
 
     const trades = data.data;
     currentMonthTrades = trades;
-    const totalTrades = trades.length;
 
-    const wins = trades.filter((trade) => trade.result === "profit");
-    const losses = trades.filter((trade) => trade.result === "loss");
+    // Running trades have no final result yet - performance
+    // stats only count trades that have closed.
+    const closedTrades = trades.filter((trade) => trade.status !== "open");
+    const totalTrades = closedTrades.length;
+
+    const wins = closedTrades.filter((trade) => trade.result === "profit");
+    const losses = closedTrades.filter((trade) => trade.result === "loss");
 
     const winRate = totalTrades
       ? ((wins.length / totalTrades) * 100).toFixed(1)
       : "0.0";
 
-    const monthlyPnl = trades.reduce(
+    const monthlyPnl = closedTrades.reduce(
       (total, trade) => total + (Number(trade.pnl) || 0),
       0
     );
@@ -664,7 +673,7 @@ async function loadTrades(month) {
     let totalRR = 0;
     let rrCount = 0;
 
-    trades.forEach((trade) => {
+    closedTrades.forEach((trade) => {
       // Number(x) || 0 keeps a malformed value from turning the total into NaN
       const pnl = Number(trade.pnl) || 0;
       if (pnl > 0) {
@@ -706,10 +715,10 @@ async function loadTrades(month) {
     pnlElement.classList.toggle("text-red-400", monthlyPnl < 0);
 
     // Render Equity Curve, Calendar, and Session/Psychology Breakdown
-    renderEquityCurve(trades);
+    renderEquityCurve(closedTrades);
     renderPnlCalendar(trades, month);
-    renderSessionAndPsychologyStats(trades);
-    renderSetupStats(trades);
+    renderSessionAndPsychologyStats(closedTrades);
+    renderSetupStats(closedTrades);
 
     const selectedDate = new Date(`${month}-01T12:00:00`);
 
@@ -1036,6 +1045,17 @@ function createEditModal() {
           </div>
 
           <div style="min-width: 0;">
+            <label for="editStatus" style="display: block; margin-bottom: 6px; font-size: 12px; color: #d1d5db;">
+              Status
+            </label>
+            <select id="editStatus" name="status"
+              style="display: block; width: 100%; box-sizing: border-box; border: 1px solid #303030; border-radius: 11px; background: #080808; color: #ffffff; padding: 10px 12px; font-size: 14px; outline-color: #f97316;">
+              <option value="closed">Closed (final)</option>
+              <option value="open">Still running</option>
+            </select>
+          </div>
+
+          <div style="min-width: 0;">
             <label for="editPsychology" style="display: block; margin-bottom: 6px; font-size: 12px; color: #d1d5db;">
               Psychology / Discipline
             </label>
@@ -1115,6 +1135,24 @@ function createEditModal() {
   });
 
   document.querySelector("#editTradeForm").addEventListener("submit", saveTradeChanges);
+  document.querySelector("#editStatus").addEventListener("change", applyEditStatusUI);
+}
+
+// A running trade has no final P&L or result yet - those fields
+// stay disabled until the trader switches status to "Closed".
+function applyEditStatusUI() {
+  const statusSelect = document.querySelector("#editStatus");
+  const pnlInput = document.querySelector("#editPnl");
+  const resultSelect = document.querySelector("#editResult");
+
+  if (!statusSelect || !pnlInput || !resultSelect) return;
+
+  const isOpen = statusSelect.value === "open";
+
+  pnlInput.disabled = isOpen;
+  pnlInput.required = !isOpen;
+  resultSelect.disabled = isOpen;
+  resultSelect.required = !isOpen;
 }
 
 function openEditModal(trade) {
@@ -1129,7 +1167,10 @@ function openEditModal(trade) {
   document.querySelector("#editPair").value = trade.pair || "";
   document.querySelector("#editDate").value = formatDateForInput(trade.date);
   document.querySelector("#editRR").value = trade.rr ?? trade.RR ?? "";
-  document.querySelector("#editPnl").value = trade.pnl ?? "";
+
+  const isOpen = trade.status === "open";
+  document.querySelector("#editStatus").value = isOpen ? "open" : "closed";
+  document.querySelector("#editPnl").value = isOpen ? "" : trade.pnl ?? "";
   document.querySelector("#editSession").value = trade.session || "";
   document.querySelector("#editSetupTag").value = trade.setupTag || "";
   document.querySelector("#editPsychology").value = trade.psychology || "Followed Plan";
@@ -1147,9 +1188,14 @@ function openEditModal(trade) {
     imageHint.textContent = "No screenshot attached yet. Choose a file to add one.";
   }
 
-  const currentResult = trade.result || "profit";
+  // Running trades have no result yet - leave the select blank
+  // so closing the trade forces a conscious pick.
+  const currentResult = isOpen ? "" : trade.result || "profit";
 
-  if (!Array.from(resultSelect.options).some((option) => option.value === currentResult)) {
+  if (
+    currentResult &&
+    !Array.from(resultSelect.options).some((option) => option.value === currentResult)
+  ) {
     const option = document.createElement("option");
     option.value = currentResult;
     option.textContent = currentResult;
@@ -1157,6 +1203,7 @@ function openEditModal(trade) {
   }
 
   resultSelect.value = currentResult;
+  applyEditStatusUI();
 
   const errorElement = document.querySelector("#editTradeError");
   errorElement.textContent = "";
@@ -1257,6 +1304,7 @@ async function saveTradeChanges(event) {
   const RR = document.querySelector("#editRR").value;
   const pnl = document.querySelector("#editPnl").value;
   const result = document.querySelector("#editResult").value;
+  const status = document.querySelector("#editStatus").value;
   const session = document.querySelector("#editSession").value;
   const setupTag = document.querySelector("#editSetupTag").value;
   const psychology = document.querySelector("#editPsychology").value;
@@ -1264,7 +1312,11 @@ async function saveTradeChanges(event) {
   const criteria = document.querySelector("#editCriteria").value.trim();
   const imageFile = document.querySelector("#editImage").files[0];
 
-  if (!pair || !date || RR === "" || pnl === "" || !result) {
+  const isOpen = status === "open";
+
+  // A running trade only needs pair/date/RR - P&L and result
+  // are filled in once it closes.
+  if (!pair || !date || RR === "" || (!isOpen && (pnl === "" || !result))) {
     errorElement.textContent = "Please complete all required fields.";
     errorElement.style.display = "block";
     return;
@@ -1273,7 +1325,7 @@ async function saveTradeChanges(event) {
   const numericRR = Number(RR);
   const numericPnl = Number(pnl);
 
-  if (!Number.isFinite(numericRR) || !Number.isFinite(numericPnl)) {
+  if (!Number.isFinite(numericRR) || (!isOpen && !Number.isFinite(numericPnl))) {
     errorElement.textContent = "Enter valid numeric values for RR and P&L.";
     errorElement.style.display = "block";
     return;
@@ -1289,13 +1341,18 @@ async function saveTradeChanges(event) {
     formData.append("pair", pair);
     formData.append("date", date);
     formData.append("rr", String(numericRR));
-    formData.append("pnl", String(numericPnl));
-    formData.append("result", result);
+    formData.append("status", status);
     formData.append("session", session);
     formData.append("setupTag", setupTag);
     formData.append("psychology", psychology);
     formData.append("direction", direction);
     formData.append("criteria", criteria);
+
+    // Running trades carry no final numbers yet
+    if (!isOpen) {
+      formData.append("pnl", String(numericPnl));
+      formData.append("result", result);
+    }
 
     if (imageFile) {
       formData.append("image", imageFile);
@@ -1578,7 +1635,7 @@ function openLightbox(trade) {
         <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; padding-top: 14px; border-top: 1px solid #292929;">
           ${metaItem("Date", formatDate(trade.date))}
           ${metaItem("Direction", trade.direction ? trade.direction.toUpperCase() : "-")}
-          ${metaItem("Result", trade.result || "-")}
+          ${metaItem("Result", trade.status === "open" ? "Open (running)" : trade.result || "-")}
           ${metaItem("Risk : Reward", trade.rr ?? trade.RR ? `${trade.rr ?? trade.RR}R` : "-")}
           ${metaItem("Session", trade.session || "-")}
           ${metaItem("Setup", trade.setupTag || "-")}
@@ -1666,7 +1723,7 @@ function exportMonthCsv() {
         formatDateForInput(trade.date),
         trade.pair,
         trade.direction || "",
-        trade.result,
+        trade.result || (trade.status === "open" ? "open" : ""),
         Number(trade.pnl || 0),
         trade.rr ?? trade.RR ?? "",
         trade.session || "",

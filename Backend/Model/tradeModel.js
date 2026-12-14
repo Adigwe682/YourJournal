@@ -11,18 +11,29 @@ const tradeSchema = new mongoose.Schema(
             type: Number,
             required: true,
         },
+        // 0 while the trade is still running - the real P&L is
+        // filled in later once the position closes.
         pnl: {
             type: Number,
-            required: true,
+            default: 0,
         },
         date: {
             type: Date,
             required: true,
         },
+        // "" while the trade is still running; the controller
+        // enforces a real result the moment a trade is closed.
         result: {
             type: String,
-            enum: ["profit", "loss", "breakeven"],
-            required: true,
+            enum: ["profit", "loss", "breakeven", ""],
+            default: "",
+        },
+        // "open" = running trade (no final P&L yet), "closed" = final.
+        // Every legacy trade is closed, so totals never change.
+        status: {
+            type: String,
+            enum: ["open", "closed"],
+            default: "closed",
         },
         direction: {
             type: String,

@@ -26,11 +26,15 @@ export const GetMonthlyReport = async (req, res) => {
             },
         });
 
-        const totalTrades = trades.length;
-        const wins = trades.filter((trade) => trade.result === "profit");
-        const losses = trades.filter((trade) => trade.result === "loss");
+        // Running trades have no final P&L yet - only closed
+        // ones count toward the report.
+        const closedTrades = trades.filter((trade) => trade.status !== "open");
 
-        const totalPnl = trades.reduce(
+        const totalTrades = closedTrades.length;
+        const wins = closedTrades.filter((trade) => trade.result === "profit");
+        const losses = closedTrades.filter((trade) => trade.result === "loss");
+
+        const totalPnl = closedTrades.reduce(
             (total, trade) => total + Number(trade.pnl || 0),
             0
         );
@@ -141,11 +145,14 @@ export const GetSharedReport = async (req, res) => {
       },
     });
 
-    const totalTrades = trades.length;
-    const wins = trades.filter((trade) => trade.result === "profit");
-    const losses = trades.filter((trade) => trade.result === "loss");
+    // Running trades are excluded - see GetMonthlyReport above.
+    const closedTrades = trades.filter((trade) => trade.status !== "open");
 
-    const totalPnl = trades.reduce(
+    const totalTrades = closedTrades.length;
+    const wins = closedTrades.filter((trade) => trade.result === "profit");
+    const losses = closedTrades.filter((trade) => trade.result === "loss");
+
+    const totalPnl = closedTrades.reduce(
       (total, trade) => total + Number(trade.pnl || 0),
       0
     );

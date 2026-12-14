@@ -57,6 +57,37 @@
         </div>
       </div>
 
+      <!-- Status: closed (final) or still running.
+           Running trades skip P&L + result for now. -->
+      <div class="mt-5">
+        <span class="block text-sm text-gray-400 mb-2">
+          Trade Status
+        </span>
+        <div class="grid grid-cols-2 gap-3" role="radiogroup" aria-label="Trade status">
+          <label class="relative cursor-pointer">
+            <input type="radio" id="statusClosed" name="status" value="closed" class="peer sr-only" checked>
+            <span class="block w-full rounded-xl border border-white/10 bg-[#0b0b0b] px-4 py-3 text-center text-sm font-semibold text-gray-400 transition
+              peer-checked:border-emerald-500/50 peer-checked:bg-emerald-500/10 peer-checked:text-emerald-400
+              peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-500/60 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-[#080808]">
+              Closed (final)
+            </span>
+          </label>
+
+          <label class="relative cursor-pointer">
+            <input type="radio" id="statusOpen" name="status" value="open" class="peer sr-only">
+            <span class="block w-full rounded-xl border border-white/10 bg-[#0b0b0b] px-4 py-3 text-center text-sm font-semibold text-gray-400 transition
+              peer-checked:border-sky-500/50 peer-checked:bg-sky-500/10 peer-checked:text-sky-400
+              peer-focus-visible:ring-2 peer-focus-visible:ring-sky-500/60 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-[#080808]">
+              Still Running
+            </span>
+          </label>
+        </div>
+        <p id="statusHint" class="hidden mt-2 text-xs text-sky-400">
+          Running trade — P&amp;L and result stay blank. Open the trade from your dashboard
+          and save the final numbers once it closes.
+        </p>
+      </div>
+
       <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mt-5">
         <!-- RR -->
         <div>

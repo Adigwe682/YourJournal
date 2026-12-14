@@ -89,6 +89,46 @@ if (tradeForm) {
 }
 
 // ========================================
+// RUNNING (OPEN) TRADES
+// ----------------------------------------
+// A trade can be logged while it's still running: P&L and
+// result are skipped (disabled fields aren't submitted), then
+// filled in later from the dashboard's Edit modal.
+// ========================================
+
+const statusHint = document.querySelector("#statusHint");
+const pnlInput = document.querySelector("#pnl");
+const resultSelect = document.querySelector("#result");
+
+function applyTradeStatusUI() {
+  const checked = tradeForm?.querySelector('input[name="status"]:checked');
+  const isOpen = checked?.value === "open";
+
+  if (pnlInput) {
+    pnlInput.disabled = isOpen;
+    pnlInput.required = !isOpen;
+    if (isOpen) pnlInput.value = "";
+  }
+
+  if (resultSelect) {
+    resultSelect.disabled = isOpen;
+    resultSelect.required = !isOpen;
+    if (isOpen) resultSelect.selectedIndex = 0;
+  }
+
+  if (statusHint) {
+    statusHint.classList.toggle("hidden", !isOpen);
+  }
+}
+
+if (tradeForm) {
+  tradeForm.querySelectorAll('input[name="status"]').forEach((radio) => {
+    radio.addEventListener("change", applyTradeStatusUI);
+  });
+  applyTradeStatusUI();
+}
+
+// ========================================
 // IMAGE PREVIEW + PASTE-TO-UPLOAD
 // ----------------------------------------
 // A screenshot on the clipboard (PrtScn, Win+V,

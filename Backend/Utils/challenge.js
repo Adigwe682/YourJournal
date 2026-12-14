@@ -2,12 +2,14 @@ import Trade from "../Model/tradeModel.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-// Sum of every P&L logged under a challenge.
+// Sum of every FINALISED P&L logged under a challenge.
 // The challenge balance is ALWAYS derived from its trades, so the
 // running total can never drift out of sync with the trade log.
+// Still-running trades ($ne also matches legacy docs without the
+// field) are skipped - they have no final P&L yet.
 export async function sumChallengePnl(challengeId) {
   const [row] = await Trade.aggregate([
-    { $match: { challenge: challengeId } },
+    { $match: { challenge: challengeId, status: { $ne: "open" } } },
     { $group: { _id: null, total: { $sum: "$pnl" }, count: { $sum: 1 } } },
   ]);
 

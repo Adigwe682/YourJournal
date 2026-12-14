@@ -247,8 +247,10 @@ function renderTrades(trades) {
 
   const rows = trades
     .map((t) => {
-      const pnlClass =
-        t.pnl > 0 ? "text-green-400" : t.pnl < 0 ? "text-red-400" : "text-gray-400";
+      const isOpen = t.status === "open";
+      const pnlClass = isOpen
+        ? "text-gray-500"
+        : t.pnl > 0 ? "text-green-400" : t.pnl < 0 ? "text-red-400" : "text-gray-400";
       const resultClass =
         t.result === "profit"
           ? "text-green-400"
@@ -260,8 +262,8 @@ function renderTrades(trades) {
         <tr class="border-t border-white/5">
           <td class="px-3 py-3 text-sm text-gray-400 whitespace-nowrap">${esc(shortDate(t.date))}</td>
           <td class="px-3 py-3 text-sm font-semibold whitespace-nowrap">${esc(t.pair)}</td>
-          <td class="px-3 py-3 text-sm capitalize ${resultClass}">${esc(t.result)}</td>
-          <td class="px-3 py-3 text-sm text-right font-semibold ${pnlClass}">${esc(signed(t.pnl))}</td>
+          <td class="px-3 py-3 text-sm capitalize ${resultClass}">${esc(isOpen ? "open" : t.result || "-")}</td>
+          <td class="px-3 py-3 text-sm text-right font-semibold ${pnlClass}">${isOpen ? "—" : esc(signed(t.pnl))}</td>
           <td class="px-3 py-3 text-sm text-right text-gray-300 whitespace-nowrap">${esc(fmt(t.runningBalance))}</td>
         </tr>`;
     })
