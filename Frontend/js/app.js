@@ -593,7 +593,7 @@ function renderTradeCards(tradesToDisplay) {
 
         ${trade.criteria ? `
           <div class="mt-3 pt-3 border-t border-white/5">
-            <p class="text-xs text-gray-300"><strong>Criteria:</strong> ${escapeHTML(trade.criteria)}</p>
+            <p class="text-xs text-gray-300"><strong>Criteria:</strong> ${escapeHTML(String(trade.criteria).split("\n").filter(Boolean).join(" · "))}</p>
           </div>
         ` : ""}
 
@@ -1086,6 +1086,7 @@ function createEditModal() {
           <label for="editCriteria" style="display: block; margin-bottom: 6px; font-size: 12px; color: #d1d5db;">
             Criteria / Setup Notes
           </label>
+          <div id="editCriteriaChecklist" style="display: none; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px;"></div>
           <textarea id="editCriteria" name="criteria" rows="3"
             placeholder="Describe the confluence and criteria for this trade..."
             style="display: block; width: 100%; box-sizing: border-box; border: 1px solid #303030; border-radius: 11px; background: #080808; color: #ffffff; padding: 10px 12px; font-size: 14px; outline-color: #f97316; resize: vertical; font-family: inherit;"></textarea>
@@ -1155,6 +1156,63 @@ function applyEditStatusUI() {
   resultSelect.required = !isOpen;
 }
 
+// ========================================
+// CRITERIA CHECKLIST (edit modal)
+// ----------------------------------------
+// When the trader has tick-box criteria (Rules page → 🎯 Criteria),
+// the modal shows those instead of the free-text box. Older typed
+// notes are kept as pre-ticked chips so nothing is lost.
+// ========================================
+
+let tradeCriteriaItems = [];
+
+async function loadTradeCriteria() {
+  try {
+    const data = await apiRequest(`${API_URL}/criteria`);
+    tradeCriteriaItems = Array.isArray(data?.data) ? data.data : [];
+  } catch {
+    tradeCriteriaItems = []; // modal falls back to free text
+  }
+}
+
+loadTradeCriteria();
+
+function renderEditCriteriaChecklist(currentValue) {
+  const holder = document.querySelector("#editCriteriaChecklist");
+  const textarea = document.querySelector("#editCriteria");
+  if (!holder || !textarea) return;
+
+  const saved = String(currentValue)
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
+
+  const known = tradeCriteriaItems.map((item) => item.text);
+  const extras = saved.filter((text) => !known.includes(text));
+
+  // Nothing to tick: keep the plain textarea
+  if (known.length === 0 && extras.length === 0) {
+    holder.style.display = "none";
+    holder.innerHTML = "";
+    textarea.style.display = "block";
+    textarea.value = currentValue;
+    return;
+  }
+
+  textarea.style.display = "none";
+  holder.style.display = "grid";
+  holder.innerHTML = [...known, ...extras]
+    .map(
+      (text) => `
+      <label style="display: flex; align-items: center; gap: 8px; border: 1px solid #303030; border-radius: 10px; background: #0b0b0b; padding: 8px 10px; cursor: pointer;">
+        <input type="checkbox" value="${escapeHTML(text)}" ${saved.includes(text) ? "checked" : ""}
+          style="width: 15px; height: 15px; accent-color: #f97316; cursor: pointer; flex-shrink: 0;">
+        <span style="font-size: 12px; color: #d1d5db; line-height: 1.3;">${escapeHTML(text)}</span>
+      </label>`
+    )
+    .join("");
+}
+
 function openEditModal(trade) {
   createEditModal();
 
@@ -1176,6 +1234,7 @@ function openEditModal(trade) {
   document.querySelector("#editPsychology").value = trade.psychology || "Followed Plan";
   document.querySelector("#editDirection").value = trade.direction || "";
   document.querySelector("#editCriteria").value = trade.criteria || "";
+  renderEditCriteriaChecklist(trade.criteria || "");
 
   // Reset the file input and show what's currently attached
   const imageInput = document.querySelector("#editImage");
@@ -1309,8 +1368,24 @@ async function saveTradeChanges(event) {
   const setupTag = document.querySelector("#editSetupTag").value;
   const psychology = document.querySelector("#editPsychology").value;
   const direction = document.querySelector("#editDirection").value;
-  const criteria = document.querySelector("#editCriteria").value.trim();
   const imageFile = document.querySelector("#editImage").files[0];
+
+  // Criteria come from the tick-boxes when the checklist is shown,
+  // otherwise from the plain textarea
+  const criteriaHolder = document.querySelector("#editCriteriaChecklist");
+  const criteriaField = document.querySelector("#editCriteria");
+  const checklistActive =
+    criteriaHolder &&
+    criteriaHolder.style.display !== "none" &&
+    criteriaHolder.children.length > 0;
+
+  const criteria = checklistActive
+    ? Array.from(
+        criteriaHolder.querySelectorAll('input[type="checkbox"]:checked')
+      )
+        .map((box) => box.value)
+        .join("\n")
+    : criteriaField.value.trim();
 
   const isOpen = status === "open";
 

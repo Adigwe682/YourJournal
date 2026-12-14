@@ -202,14 +202,24 @@
         </div>
       </div>
 
-      <!-- Criteria / Setup Notes -->
+      <!-- Criteria: tick-boxes from the Rules page → 🎯 Criteria
+           checklist. The plain textarea only shows as a fallback
+           when no criteria have been created yet. -->
       <div class="mt-5">
         <label for="criteria" class="block text-sm text-gray-400 mb-2">
-          Trade Criteria / Setup Notes (e.g. 1H BOS, 15m CHoCH, Discount Zone)
+          Trade Criteria
         </label>
+
+        <div id="criteriaChecklist" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+
         <textarea id="criteria" name="criteria" rows="3"
-          placeholder="Describe the confluence and criteria that made you take this trade..."
+          placeholder="e.g. 1H BOS, 15m CHoCH, Discount Zone — or add criteria on the Rules page to get tick-boxes instead"
           class="w-full bg-[#0b0b0b] border border-white/10 rounded-xl px-4 py-3 text-white placeholder-gray-600 outline-none focus:border-orange-500 transition resize-none"></textarea>
+
+        <p id="criteriaHint" class="hidden mt-2 text-xs text-gray-500">
+          Manage your checklist on the
+          <a href="./rules.html" class="text-orange-400 hover:text-orange-300 underline">Rules page → 🎯 Criteria</a>.
+        </p>
       </div>
 
       <!-- Picture Snippet / Chart Screenshot -->

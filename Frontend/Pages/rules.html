@@ -35,11 +35,13 @@
         My Trading Rules
       </h2>
       <p class="mt-2 text-sm text-gray-500">
-        Two playbooks: your <span class="text-gray-300">setup checklist</span>
-        (how you enter) and your <span class="text-gray-300">psychological
-        rules</span> (risk sizing, trade management, emotional control).
-        They appear as a checklist every time you log a trade, and you can
-        attach screenshots of an ideal pattern or context trade as reference.
+        Three playbooks: your <span class="text-gray-300">setup checklist</span>
+        (how you enter), your <span class="text-gray-300">psychological
+        rules</span> (risk sizing, trade management, emotional control),
+        and your <span class="text-gray-300">trade criteria</span> (tick-boxes
+        you fill in when logging a trade). The rules appear as a checklist
+        every time you log a trade, and you can attach screenshots of an
+        ideal pattern or context trade as reference.
       </p>
     </div>
 
@@ -54,6 +56,11 @@
         class="rule-tab px-5 py-2.5 rounded-xl text-sm font-bold transition
                border border-white/10 text-gray-400 hover:text-white hover:border-white/25">
         🧠 Psychology
+      </button>
+      <button type="button" id="tabCriteria" role="tab" aria-selected="false" data-tab="criteria"
+        class="rule-tab px-5 py-2.5 rounded-xl text-sm font-bold transition
+               border border-white/10 text-gray-400 hover:text-white hover:border-white/25">
+        🎯 Criteria
       </button>
     </div>
 
@@ -110,6 +117,35 @@
       No rules in this playbook yet. Write your first one above — it
       will block every trade you try to save until you confirm it.
     </p>
+
+    <!-- Criteria checklist (third tab): the tick-boxes shown on Add Trade -->
+    <div id="criteriaPanel" class="hidden">
+      <form id="addCriteriaForm" class="bg-[#111111] border border-white/10 rounded-2xl p-6">
+        <label for="criteriaText" class="block text-sm text-gray-400 mb-2">
+          New Criterion
+        </label>
+        <div class="flex flex-col sm:flex-row gap-3">
+          <input id="criteriaText" type="text" maxlength="80" required
+            placeholder="e.g. 1H BOS in discount zone"
+            class="flex-1 bg-[#0b0b0b] border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder-gray-600 outline-none focus:border-orange-500 transition">
+          <button type="submit" id="addCriteriaButton"
+            class="px-6 py-3 rounded-xl bg-orange-500 hover:bg-orange-400 text-black font-bold transition">
+            Add
+          </button>
+        </div>
+        <p class="mt-3 text-xs text-gray-500">
+          These become tick-boxes on the Add Trade page — tick them
+          instead of typing the same criteria on every trade.
+        </p>
+      </form>
+
+      <ul id="criteriaList" class="hidden mt-6 space-y-3"></ul>
+
+      <p id="criteriaEmpty" class="hidden rounded-xl border border-dashed border-white/10 bg-[#101010] p-8 text-center text-sm text-gray-400">
+        No criteria yet. Add your first one above — it shows up as a
+        tick-box the next time you log a trade.
+      </p>
+    </div>
 
   </main>
 

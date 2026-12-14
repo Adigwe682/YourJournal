@@ -53,8 +53,9 @@ async function api(path, options = {}) {
 // ----------------------------------------
 
 let rules = [];
+let criteria = []; // tick-box items shown on the Add Trade page
 let editingId = null; // rule currently being edited inline
-let activeTab = "setup"; // "setup" | "psychology" — which playbook is shown
+let activeTab = "setup"; // "setup" | "psychology" | "criteria" — which playbook is shown
 
 const TAB_META = {
   setup: {
@@ -66,6 +67,10 @@ const TAB_META = {
     label: "Psychology",
     placeholder:
       "e.g. Never risk more than 10% of account size on one position. At 2R move stop to breakeven while targeting 3R.",
+  },
+  criteria: {
+    label: "Criteria",
+    placeholder: "e.g. 1H BOS in discount zone",
   },
 };
 
@@ -80,6 +85,12 @@ const ruleImages = document.querySelector("#ruleImages");
 const rulePreview = document.querySelector("#rulePreview");
 const rulesList = document.querySelector("#rulesList");
 const emptyState = document.querySelector("#emptyState");
+const criteriaPanel = document.querySelector("#criteriaPanel");
+const criteriaList = document.querySelector("#criteriaList");
+const criteriaEmpty = document.querySelector("#criteriaEmpty");
+const addCriteriaForm = document.querySelector("#addCriteriaForm");
+const addCriteriaButton = document.querySelector("#addCriteriaButton");
+const criteriaText = document.querySelector("#criteriaText");
 const lightbox = document.querySelector("#ruleLightbox");
 const lightboxImg = document.querySelector("#ruleLightboxImg");
 
@@ -223,6 +234,18 @@ function imageStrip(images, { removable = false, onRemove } = {}) {
 }
 
 function renderRules() {
+  // The Criteria tab manages tick-boxes instead of rules
+  if (activeTab === "criteria") {
+    addForm.classList.add("hidden");
+    rulesList.classList.add("hidden");
+    emptyState.classList.add("hidden");
+    criteriaPanel.classList.remove("hidden");
+    renderCriteria();
+    return;
+  }
+
+  criteriaPanel.classList.add("hidden");
+
   // Only show the playbook the active tab is pointing at
   const visible = rules.filter(
     (rule) => (rule.category || "setup") === activeTab
@@ -399,6 +422,55 @@ function renderRules() {
 }
 
 // ----------------------------------------
+// Criteria tick-boxes (Criteria tab)
+// ----------------------------------------
+
+function renderCriteria() {
+  const hasCriteria = criteria.length > 0;
+  criteriaList.classList.toggle("hidden", !hasCriteria);
+  criteriaEmpty.classList.toggle("hidden", hasCriteria);
+  criteriaList.innerHTML = "";
+
+  criteria.forEach((item) => {
+    const li = document.createElement("li");
+    li.className =
+      "flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#101010] px-5 py-4";
+
+    li.innerHTML = `
+      <span class="text-sm text-gray-200">${esc(item.text)}</span>
+      <button type="button" data-delete
+        class="shrink-0 px-3 py-1.5 rounded-lg border border-red-500/30 text-xs text-red-400 hover:bg-red-500/10 transition">
+        Delete
+      </button>`;
+
+    li.querySelector("[data-delete]").addEventListener("click", async () => {
+      if (!confirm("Delete this criterion?")) return;
+
+      const { ok, data } = await api(`/criteria/${item._id}`, {
+        method: "DELETE",
+      });
+
+      if (ok) {
+        await loadCriteria();
+      } else {
+        alert(data?.message || "Could not delete the criterion.");
+      }
+    });
+
+    criteriaList.appendChild(li);
+  });
+}
+
+async function loadCriteria() {
+  const { ok, data } = await api("/criteria");
+
+  if (ok && data) {
+    criteria = data.data || [];
+    renderCriteria();
+  }
+}
+
+// ----------------------------------------
 // Playbook tabs (Setups / Psychology)
 // ----------------------------------------
 
@@ -428,6 +500,9 @@ document.querySelectorAll(".rule-tab").forEach((button) => {
     editingId = null;
     applyTabChrome();
     renderRules();
+
+    // Fresh list every time the tab is opened
+    if (activeTab === "criteria") loadCriteria().catch(() => {});
   });
 });
 
@@ -497,6 +572,45 @@ if (addForm) {
     } finally {
       addButton.disabled = false;
       addButton.textContent = "Save Rule";
+    }
+  });
+}
+
+// ----------------------------------------
+// Add a criterion
+// ----------------------------------------
+
+if (addCriteriaForm) {
+  addCriteriaForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const text = criteriaText.value.trim();
+    if (text.length < 2) {
+      alert("Write your criterion before saving.");
+      return;
+    }
+
+    addCriteriaButton.disabled = true;
+    addCriteriaButton.textContent = "Adding...";
+
+    try {
+      const { ok, data } = await api("/criteria", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text }),
+      });
+
+      if (ok && data && data.data) {
+        addCriteriaForm.reset();
+        await loadCriteria();
+      } else {
+        alert(data?.message || "Could not save the criterion. Please try again.");
+      }
+    } catch (error) {
+      alert(error.message || "An error occurred while saving the criterion.");
+    } finally {
+      addCriteriaButton.disabled = false;
+      addCriteriaButton.textContent = "Add";
     }
   });
 }

@@ -31,6 +31,16 @@ if (tradeForm) {
 
     const formData = new FormData(tradeForm);
 
+    // Checklist mode: save the ticked criteria (newline-joined so
+    // each one stays a separate line in the trade's notes)
+    if (criteriaItems.length > 0) {
+      const ticked = Array.from(
+        criteriaChecklist.querySelectorAll('input[type="checkbox"]:checked')
+      ).map((box) => box.value);
+
+      formData.set("criteria", ticked.join("\n"));
+    }
+
     if (submitButton) {
       submitButton.disabled = true;
       submitButton.textContent = "Saving...";
@@ -127,6 +137,73 @@ if (tradeForm) {
   });
   applyTradeStatusUI();
 }
+
+// ========================================
+// CRITERIA CHECKLIST
+// ----------------------------------------
+// Criteria live on the Rules page as tick-boxes, so they don't
+// have to be retyped on every trade. When no checklist exists
+// yet, the plain textarea stays visible as a fallback.
+// ========================================
+
+const criteriaChecklist = document.querySelector("#criteriaChecklist");
+const criteriaTextarea = document.querySelector("#criteria");
+const criteriaHint = document.querySelector("#criteriaHint");
+let criteriaItems = [];
+
+const criteriaEsc = (value) =>
+  String(value ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+
+async function loadCriteriaChecklist() {
+  const authToken = localStorage.getItem("token");
+  if (!authToken || !criteriaChecklist) return;
+
+  try {
+    const response = await fetch(`${API_BASE_URL}/criteria`, {
+      headers: { Authorization: `Bearer ${authToken}` },
+    });
+
+    if (!response.ok) return;
+
+    let payload = null;
+    try {
+      payload = await response.json();
+    } catch {
+      payload = null;
+    }
+
+    criteriaItems = payload?.data || [];
+    renderCriteriaChecklist();
+  } catch {
+    // Criteria API unavailable: keep the free-text fallback
+  }
+}
+
+function renderCriteriaChecklist() {
+  if (criteriaItems.length === 0) return; // textarea fallback stays
+
+  criteriaChecklist.innerHTML = criteriaItems
+    .map(
+      (item) => `
+      <label class="flex items-center gap-3 rounded-xl border border-white/10 bg-[#0b0b0b] px-4 py-3 cursor-pointer hover:border-orange-500/40 transition">
+        <input type="checkbox" value="${criteriaEsc(item.text)}"
+          class="h-5 w-5 shrink-0 rounded border-white/30 bg-black text-orange-500 focus:ring-orange-500/60 cursor-pointer">
+        <span class="text-sm text-gray-300">${criteriaEsc(item.text)}</span>
+      </label>`
+    )
+    .join("");
+
+  criteriaChecklist.classList.remove("hidden");
+  criteriaTextarea?.classList.add("hidden");
+  criteriaHint?.classList.remove("hidden");
+}
+
+loadCriteriaChecklist();
 
 // ========================================
 // IMAGE PREVIEW + PASTE-TO-UPLOAD
