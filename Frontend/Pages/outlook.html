@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Weekly Outlook - YourJournal</title>
+  <link rel="stylesheet" href="../output.css">
+</head>
+
+<body class="bg-[#080808] text-white">
+  <header class="border-b border-white/10 bg-[#0b0b0b]">
+    <div class="max-w-4xl mx-auto px-6 py-4 flex items-center justify-between">
+      <div>
+        <h1 class="font-bold tracking-wide">
+          Your<span class="text-orange-500">Journal</span>
+        </h1>
+        <p class="text-xs text-gray-500">
+          Weekly Pair Outlook
+        </p>
+      </div>
+      <a href="./dashboard.html" class="text-sm text-gray-400 hover:text-white transition">
+        ← Back to Dashboard
+      </a>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto px-6 py-10">
+
+    <div class="mb-8">
+      <p class="text-sm font-semibold tracking-wider text-orange-500">
+        THIS WEEK'S WATCHLIST
+      </p>
+      </p>
+      <h2 class="mt-2 text-2xl sm:text-3xl font-bold">
+        Weekly Pair Outlook
+      </h2>
+      <p class="mt-2 text-sm text-gray-500">
+        The pairs you are watching this week, with the direction you are
+        leaning and what you are waiting for. Step back a week to see
+        what you were watching before.
+      </p>
+    </div>
+
+    <!-- Week selector -->
+    <div class="mb-6 flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#111111] px-4 py-3">
+      <button type="button" id="prevWeek" aria-label="Previous week"
+        class="shrink-0 px-4 py-2 rounded-xl border border-white/10 text-sm font-semibold text-gray-300 hover:text-white hover:border-white/25 transition">
+        ← Prev
+      </button>
+
+      <div class="text-center min-w-0">
+        <p id="weekLabel" class="text-sm font-bold text-white truncate">This week</p>
+        <p id="weekRange" class="text-xs text-gray-500 truncate mt-0.5"></p>
+      </div>
+
+      <button type="button" id="nextWeek" aria-label="Next week"
+        class="shrink-0 px-4 py-2 rounded-xl border border-white/10 text-sm font-semibold text-gray-300 hover:text-white hover:border-white/25 transition">
+        Next →
+      </button>
+    </div>
+
+    <!-- This-week shortcut, only when browsing another week -->
+    <div id="thisWeekBar" class="hidden mb-6 text-center">
+      <button type="button" id="jumpThisWeek"
+        class="text-sm text-orange-400 hover:text-orange-300 underline transition">
+        Back to this week
+      </button>
+    </div>
+
+    <!-- Tally -->
+    <div id="tally" class="hidden mb-6 flex flex-wrap gap-2 text-xs"></div>
+
+    <!-- Loading / error -->
+    <div id="loadingState" class="py-10 text-center text-gray-500 text-sm">
+      Loading your outlook...
+    </div>
+
+    <div id="errorState" class="hidden py-10 text-center">
+      <p id="errorStateMessage" class="text-gray-400 text-sm">
+        Could not load your outlook.
+      </p>
+      <button id="retryButton"
+        class="mt-4 px-5 py-2.5 rounded-xl border border-white/10 text-gray-300 hover:text-white hover:border-white/25 transition text-sm">
+        Try again
+      </button>
+    </div>
+
+    <!-- Add a pair -->
+    <form id="addOutlookForm"
+      class="hidden bg-[#111111] border border-white/10 rounded-2xl p-6">
+      <div class="grid grid-cols-1 sm:grid-cols-[1fr_160px] gap-3">
+        <div>
+          <label for="pairInput" class="block text-sm text-gray-400 mb-2">
+            Pair
+          </label>
+          <input id="pairInput" name="pair" type="text" maxlength="20" required
+            placeholder="e.g. EURUSD, XAUUSD, GBPJPY"
+            class="w-full bg-[#0b0b0b] border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder-gray-600 outline-none focus:border-orange-500 transition uppercase">
+        </div>
+
+        <div>
+          <label for="biasInput" class="block text-sm text-gray-400 mb-2">
+            Bias
+          </label>
+          <select id="biasInput" name="bias" required
+            class="w-full bg-[#0b0b0b] border border-white/10 rounded-xl px-4 py-3 text-sm text-white outline-none focus:border-orange-500 transition">
+            <option value="watch" selected>👀 Watch</option>
+            <option value="buy">🟢 Buy</option>
+            <option value="sell">🔴 Sell</option>
+          </select>
+        </div>
+      </div>
+
+      <label for="noteInput" class="block text-sm text-gray-400 mt-4 mb-2">
+        What are you waiting for? <span class="text-gray-600">(optional)</span>
+      </label>
+      <input id="noteInput" name="note" type="text" maxlength="200"
+        placeholder="e.g. Waiting for a retest of the weekly demand zone"
+        class="w-full bg-[#0b0b0b] border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder-gray-600 outline-none focus:border-orange-500 transition">
+
+      <div class="mt-5 flex items-center justify-end gap-3">
+        <button type="button" id="cancelEdit"
+          class="hidden px-5 py-3 rounded-xl border border-white/10 text-sm font-semibold text-gray-300 hover:text-white hover:border-white/25 transition">
+          Cancel
+        </button>
+        <button type="submit" id="addOutlookButton"
+          class="px-6 py-3 rounded-xl bg-orange-500 hover:bg-orange-400 text-black font-bold transition">
+          Add Pair
+        </button>
+      </div>
+    </form>
+
+    <!-- Outlook list -->
+    <ul id="outlookList" class="hidden mt-6 space-y-3"></ul>
+
+    <p id="emptyState"
+      class="hidden rounded-xl border border-dashed border-white/10 bg-[#101010] p-8 text-center text-sm text-gray-400">
+      No pairs on your outlook for this week yet. Add the first one above.
+    </p>
+
+  </main>
+
+  <script src="../js/api-config.js"></script>
+  <script src="../js/outlook.js"></script>
+</body>
+
+</html>

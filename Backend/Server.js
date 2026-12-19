@@ -10,6 +10,7 @@ import adminRoute from "./Routes/adminRoute.js";
 import challengeRoute from "./Routes/challengeRoute.js";
 import ruleRoute from "./Routes/ruleRoute.js";
 import criteriaRoute from "./Routes/criteriaRoute.js";
+import outlookRoute from "./Routes/outlookRoute.js";
 import sanitizeInput from "./Middleware/sanitize.js";
 import errorHandler from "./Middleware/errorHandler.js";
 import { generalLimiter } from "./Middleware/rateLimiter.js";
@@ -47,6 +48,7 @@ app.use("/api/admin", adminRoute);
 app.use("/api/challenges", challengeRoute);
 app.use("/api/rules", ruleRoute);
 app.use("/api/criteria", criteriaRoute);
+app.use("/api/outlook", outlookRoute);
 
 // Unknown route -> JSON, never an HTML page the frontend can't parse
 app.use((req, res) => {
